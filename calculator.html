@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Calculator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background:
+      radial-gradient(ellipse at top left, #3210a0, transparent 45%),
+      radial-gradient(ellipse at bottom right, #151c91, transparent 45%),
+      #050515;
+    font-family: Arial, sans-serif;
+    color: white;
+    padding: 15px;
+}
+
+.calculator {
+    width: 100%;
+    max-width: 420px;
+    padding: 22px;
+    border: 1px solid #7545ff;
+    border-radius: 30px;
+    background: rgba(12, 12, 35, 0.95);
+    box-shadow: 0 0 35px #591aff55;
+}
+
+.display {
+    min-height: 145px;
+    padding: 20px;
+    margin-bottom: 22px;
+    border: 2px solid #793cff;
+    border-radius: 22px;
+    background: #08091c;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+#expression {
+    color: #aaa8c5;
+    font-size: 20px;
+    min-height: 28px;
+    overflow-wrap: anywhere;
+}
+
+#result {
+    font-size: clamp(35px, 10vw, 55px);
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+button {
+    min-width: 0;
+    height: 72px;
+    border: 1px solid #41416f;
+    border-radius: 19px;
+    background: linear-gradient(145deg, #292c51, #101126);
+    color: white;
+    font-size: 27px;
+    cursor: pointer;
+    transition: 0.15s;
+    box-shadow: 0 4px 12px #0005;
+}
+
+button:hover {
+    filter: brightness(1.35);
+    transform: translateY(-2px);
+}
+
+button:active {
+    transform: scale(0.94);
+}
+
+.operator, .equal {
+    background: linear-gradient(135deg, #d02cff, #3026ff);
+    border: none;
+}
+
+.clear {
+    color: #ff7baf;
+}
+
+.zero {
+    grid-column: span 2;
+}
+
+.equal {
+    grid-column: span 2;
+}
+
+@media (max-width: 360px) {
+    .calculator { padding: 14px; }
+    .buttons { gap: 8px; }
+    button { height: 65px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+    <div class="display">
+        <div id="expression">Ready!</div>
+        <div id="result">0</div>
+    </div>
+
+    <div class="buttons">
+        <button class="clear" onclick="clearAll()">C</button>
+        <button onclick="backspace()">⌫</button>
+        <button onclick="percent()">%</button>
+        <button class="operator" onclick="add('/')">÷</button>
+
+        <button onclick="add('7')">7</button>
+        <button onclick="add('8')">8</button>
+        <button onclick="add('9')">9</button>
+        <button class="operator" onclick="add('*')">×</button>
+
+        <button onclick="add('4')">4</button>
+        <button onclick="add('5')">5</button>
+        <button onclick="add('6')">6</button>
+        <button class="operator" onclick="add('-')">−</button>
+
+        <button onclick="add('1')">1</button>
+        <button onclick="add('2')">2</button>
+        <button onclick="add('3')">3</button>
+        <button class="operator" onclick="add('+')">+</button>
+
+        <button class="zero" onclick="add('0')">0</button>
+        <button onclick="add('.')">.</button>
+        <button class="equal" onclick="calculate()">=</button>
+    </div>
+
+</div>
+
+<script>
+let expression = "";
+let finished = false;
+
+const result = document.getElementById("result");
+const display = document.getElementById("expression");
+
+function update() {
+    display.textContent = expression || "Ready!";
+    result.textContent = expression || "0";
+}
+
+function add(value) {
+    if (finished) {
+        expression = "";
+        finished = false;
+    }
+
+    if (expression.length >= 35) return;
+
+    if (/[+\-*/.]$/.test(expression) &&
+        /[+\-*/.]/.test(value)) {
+        if (value === '.') return;
+        expression = expression.slice(0, -1);
+    }
+
+    expression += value;
+    update();
+}
+
+function clearAll() {
+    expression = "";
+    finished = false;
+    update();
+}
+
+function backspace() {
+    expression = expression.slice(0, -1);
+    finished = false;
+    update();
+}
+
+function calculate() {
+    if (!expression) return;
+
+    try {
+        if (!/^[0-9+\-*/.() ]+$/.test(expression))
+            throw Error();
+
+        let answer = Function(
+            '"use strict"; return (' + expression + ')'
+        )();
+
+        if (!Number.isFinite(answer)) throw Error();
+
+        display.textContent = expression + " =";
+        result.textContent = Number(
+            answer.toPrecision(12)
+        ).toString();
+
+        expression = result.textContent;
+        finished = true;
+
+    } catch {
+        result.textContent = "Error";
+        expression = "";
+        finished = true;
+    }
+}
+
+function percent() {
+    if (!expression) return;
+
+    try {
+        let answer = Function(
+            '"use strict"; return (' + expression + ')'
+        )();
+
+        if (!Number.isFinite(answer)) throw Error();
+
+        expression = String(answer / 100);
+        update();
+
+    } catch {
+        result.textContent = "Error";
+        expression = "";
+    }
+}
+
+document.addEventListener("keydown", function(e) {
+    if (/^[0-9.]$/.test(e.key)) add(e.key);
+    else if (['+', '-', '*', '/'].includes(e.key))
+        add(e.key);
+    else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        calculate();
+    }
+    else if (e.key === 'Backspace') backspace();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === '%') percent();
+});
+</script>
+
+</body>
+</html>
